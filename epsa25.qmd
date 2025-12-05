@@ -1,0 +1,318 @@
+---
+title: "[Cross-partisan co-sponsoring in parliamentary systems]{.titlechill}"
+# subtitle: ""
+author: 
+  - name: "Martin Søyland"
+    affiliation: "University of Oslo"
+    email: "martin.soyland@stv.uio.no"
+    orcid: "0000-0002-2463-8469"
+  - name: "Maria Thürk"
+    affiliation: "Uppsala University"
+    email: "maria.thurk@statsvet.uu.se"
+    orcid: "https://orcid.org/0000-0002-0148-7178"
+format: 
+  revealjs:
+    embed-resources: true
+    transition: slide
+    # transition-speed: slow
+    incremental: false
+    theme: [serif, style.scss]
+cite-method: citeproc
+bibliography: /home/martigso/Dropbox/Apps/Overleaf/pmb_project/pmb_bib.bib
+engine: knitr
+---
+
+```{r}
+#| label: setup
+#| echo: false
+#| warning: false
+#| message: false
+
+library(igraph)
+
+library(tidyverse)
+library(igraph)
+library(ergm)
+library(network)
+
+prop_pair_networks <- readRDS("network_data.rds")
+
+cols <- lapply(prop_pair_networks[["Stoltenberg III (A, Sp, SV)"]] %v% "party_id", \(i) {
+  stortingscrape::st_party_colors[i]
+}) |> unlist() |> as.character()
+
+
+
+```
+
+# Puzzle
+
+:::{.r-stack}
+
+::::{.fragment}
+
+![[]{.smalltext}](figures/reppropex.png){width=50%}
+
+::::
+
+::::{.fragment .fade-out}
+
+![[Source: Lyse Kraft]{.smalltext}](figures/suldal.jpg){width=50%}
+
+::::
+
+::::{.fragment}
+
+![[Source: alltinget.no / Ole Berg-Rusten]{.smalltext}](figures/hurdal.png){width=75%}
+
+::::
+
+:::
+
+
+
+
+<!-- # Private Member Bills (PMBs) {.smaller} -->
+
+## Cross-partisan cooperation and PMBs {.smaller}
+
+
+:::: {.columns}
+
+::: {.column}
+
+- `r emo::ji("us")`-centric previous research signalling [@Mayhew1974; @Fenno1989; @KesslerKrehbiel1996]
+    1. individual positioning `r emo::ji("woman")`
+    2. issue ownership `r emo::ji("hammer")`
+    3. electoral ambition `r emo::ji("monocle")`
+- In parliamentary systems: an opposition arena [@Bowler2010; @Brunner2012; @Williams2018; @Braeuninger2009]
+    - Low success rates `r emo::ji("chart_with_downwards_trend")`
+:::
+
+::: {.column .fragment}
+
+[Contribution:]{.darkcyan}
+We shift focus from individual-level signaling to co-sponsorship as a tool for parliamentary opposition party strategy
+
+[[Research Question:]{.orange}
+Why do cross-party PMBs exist?]{.fragment}
+
+:::
+
+::::
+
+
+## Theoretical background {.smaller}
+
+
+- [Assumptions:]{.darkred}
+    - Opposition parties are rational actors
+    - PMBs provide parties with a low-cost instrument 
+
+- [Background:]{.midgreen} 
+    - Block systems in the Nordics: parties sort themselves into two opposing blocs 
+
+- [Arguments:]{.blue}
+  - Parties cooperate inside their block despite being ideological closer on a policy to other parties 
+  - If it is less about ideology but about coalition signaling: mutual PMBs should be a coalition compromise
+
+## Why co-sponsor? `r emo::ji("handshake")` {auto-animate=true}
+
+
+:::: {.columns}
+
+::: {.column width=55%}
+
+[The policy-seeking party:]{.darkred}
+
+- Government has power of initiative
+    - Opposition policy-making not viable
+    - Support parties under minorities
+
+[$\rightarrow$ Opposition PMBs will include government parties `r emo::ji("no_entry_sign")`]{.fragment}
+
+:::
+
+::: {.column width=45%}
+
+![Source: stortinget.no](figures/Norway_Storting_2025.png)
+
+:::
+
+::::
+
+## Why co-sponsor? `r emo::ji("handshake")` { auto-animate=true}
+
+
+:::: {.columns}
+
+::: {.column}
+
+[The vote-seeking party:]{.darkred}
+
+- Opposition as a coherent alternative [@LouwerseZorina2025]
+    - Incentive to collaborate within the bloc 
+
+[$\rightarrow$ Opposition PMBs will only include within bloc parties on "government issues"`r emo::ji("clock12")`]{.fragment} 
+
+:::
+
+::: {.column}
+
+![Source: stortinget.no](figures/Norway_Storting_2025.png)
+
+:::
+
+::::
+
+## Why co-sponsor? `r emo::ji("handshake")` { auto-animate=true}
+
+
+:::: {.columns}
+
+::: {.column}
+
+[The office-seeking party:]{.darkred}
+
+- Pre-electoral coalition agreements
+    - Explicit or implicit
+
+[$\rightarrow$ Opposition PMBs will include potential coalition partners on issues they need to "iron out"`r emo::ji("thinking")`]{.fragment} 
+
+:::
+
+::: {.column}
+
+![Source: stortinget.no](figures/Norway_Storting_2025.png)
+
+:::
+
+::::
+
+
+# Methods {.smaller}
+
+:::: {.columns}
+
+::: {.column .nonincremental}
+
+[Data:]{.darkred}
+
+- `stortingscrape` [@Soeyland2024]
+- PMBs:
+    - Time span: $1998-2025$
+    - $\approx 4000$ total; $318$ cross-partisan
+- Cabinets: 11 [ILK+MS+PEL 202X?]
+- Manifesto data for party position centroids
+    - [2001-2017]{.orange}
+
+:::
+
+::: {.column .fragment .nonincremental}
+
+[Measurement and estimation:]{.darkcyan}
+
+- Networks of co-sponsoring
+    - Exponential Random Graph Model (ERGM)
+        - What drives tie generation?
+- Word embeddings
+    - Cosine similarity between manifesto and PMB
+    - OLS: `similarity ~ party pos / coal. compromise`
+
+:::
+
+::::
+
+
+# Analyses
+
+## Patterns of co-sponsoring {auto-animate=true .smaller}
+
+:::: {.columns}
+
+::: {.column}
+
+```{r}
+#| fig-format: svg
+#| fig-height: 10
+
+set.seed(5893)
+par(bg = "#f0f1eb")
+plot(prop_pair_networks[["Stoltenberg III (A, Sp, SV)"]], vertex.col = cols, edge.col = alpha(rgb(0,0,0), 0.05))
+title("Stoltenberg III (A, Sp, SV)")
+legend("bottom", 
+       legend = c("A", "FrP", "H", "KrF", "Sp", "SV", "V"), 
+       cex = 1.1,
+       x.intersp = .25,
+       text.width = 1.25,
+       fill = stortingscrape::st_party_colors[which(names(stortingscrape::st_party_colors) %in% 
+                                                      c("A", "FrP", "H", "KrF", "Sp", "SV", "V"))], 
+       bty = "n", 
+       horiz = TRUE,
+       inset = c(0, -.002), 
+       # inset = c(0.2, 0.2), 
+       # title = as.expression(bquote(bold("Party:"))), 
+       title.adj = 0)
+```
+
+:::
+
+::: {.column .nonincremental}
+
+- Example of one of the 11 networks (cabinets)
+    - [Nodes]{.blue}: MPs
+    - [Edges]{.midgreen}: > 0 co-sponsoring events in period
+    - [Colors]{.orange}: Party
+    - Note: Very few gov. party MPs (A, Sp, SV)
+        - Policy-seeking [unlikely]{.darkcyan} explanation
+:::
+
+::::
+
+
+
+
+
+## Patterns of co-sponsoring {auto-animate=true .smaller}
+
+
+![](figures/ergm.png)
+
+<!-- To Maria: This is basically a set of logit models for each cabinet. Just say that MPs
+                of the same party are much more likely to form a tie (party node match). 
+                That is the MAIN take-away -->
+
+## Center Party flip {.smaller}
+
+
+![](figures/center_party_flip_simulation.png)
+
+
+## FrP from "uregjerelig" to "regjering" {.smaller}
+
+
+![](figures/prog_party_simulation.png)
+
+
+## Coalition Compromise in Content
+
+![](figures/compromise_predplot.png)
+
+<!-- To Maria: This is 7 separate regressions of ONLY cross partisan PMBs
+                with similarity as DV and
+                whether the similarity is the party position or the
+                coalition compromise. Take-away: coalition compromise is
+                closer to the PMB than the individual party positions-->
+
+# Summary {.smaller}
+
+- PMBs are used extensively within opposition parties
+    - ... but cross-partisan PMBs are also prevalent `r emo::ji("chart_with_upwards_trend")`
+    - ... and not used as a policy-seeking instrument `r emo::ji("scroll")`
+    - ... but maybe as a vote-seeking instrument `r emo::ji("ballot")`
+    - ... or maybe as a office-seeking instrument `r emo::ji("castle")`
+
+# References
+
+::: {#refs}
+:::
